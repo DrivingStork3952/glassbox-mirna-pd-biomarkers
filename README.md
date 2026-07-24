@@ -1,137 +1,111 @@
 # MicroRNA Biomarker Discovery for Parkinson's Disease
+## An Explainable, Leak-Free Machine Learning Pipeline for Early-Stage Parkinson's Disease Diagnosis and Therapeutic Tracking
 ![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-Active-orange.svg)
 ![Status](https://img.shields.io/badge/Status-In_Progress-success.svg)
 
- >A comprehensive machine learning pipeline built to identify specific miRNA biomarkers to distinguish Parkinson's Disease (PD) Patients from healthy controls, using multi-cohort serum/exosome small RNA-sequencing data from NCBI GEO.
+* **Author:** Arjun Dakshin Hariharan
+* **Grade:** 9
+* **School:** Plymouth Highschool
+* **Target Competition:** Science and Engineering Fair of Metropolitan Detroit(SEFMD)
+* **Core Philosophy:** "Glassbox AI" - Combined leak-free statistical validation with patient-level explainability (SHAP).
 
 ## Overview
+This repo contains a leak-free computational biology and machine learning pipeline designed for discovering novel miRNA biomarkers associated with PD(Parkinson's Disease). This pipeline employs expression filtering methods, including Boruta feature selection, Monte Carlo Cross-Validation over stratified train-test splits, and log2(Cpm+1) transformation, and compares the loop against three different model types (Elastic Net, Random Forest, and XGBoost). 
 
-Parkinson's Disease is currently diagnosed clinically, after substantial neurodegenerative damage has already occured. This project investigates whether circulating blood-based miRNAs(which are stable, minimally invasive to collect, and reflect systemic biological state) can serve as an early molecular signal for PD, using publicly available transcriptomic data and leakage-aware machine learning pipeline.
+Instead of trusting a singular AUC score, model metrics are determined with AUC, F1, Accuracy, Precision, and across 95% bootstraped confidence intervals. Biomarker importance is measured via SHAP values.
 
-**Final Model:** L1-regularized logistic regression, 14-miRNA panel
+## Two-Tiered Empirical Findings and Biomarker Findings
+```
+                                 [Raw Counts / Metadata]
+                                             │
+                                   CPM Normalization & Filtering
+                                             │
+                       ┌─────────────────────┴─────────────────────┐
+                       ▼                                           ▼
+            [TIER 1: DIAGNOSIS]                         [TIER 2: RASAGILINE RESPONSE]
+       Parkinson's vs. Healthy Controls           Rasagiline-Treated vs. Untreated / Baseline
+                       │                                           │
+          Boruta + MCCV Iterations                    Boruta + MCCV Iterations
+                       │                                           │
+           Elastic Net Lead Model                     Random Forest Lead Model
+          (AUC ~0.996, Recall ~0.94)                        (AUC ~0.70, F1 ~0.68)
+ ```
+**Tier 1: Diagnostic Model:** Used Elastic Net achieved near perfect discrimination betweed PD and Controls. Top biomarker `mir-4523`
 
-**Held-out test performance:** AUC = 0.821, Average Precision = 0.613
+**Tier 2: Drug Response Model:** Used Random Forest model and achieved metrics in the high 60's because of the data only consisting of PD(Baseline) and PD(Rasagiline Treatment). Top biomarker `mir-7641`
 
-**Repeated holdout performance (n=20 resamples):** AUC = 0.80 ± 0.056
+**Data Leakage Mitigation:** By running Boruta, Log2(CPM+1), inside the MCCV loop it prevents any sort of data leakage from occuring. Additionally when running a y permutation test on **both** models they achieved AUC's of ~0.4-0.5.
 
+### Current Performance
+![Bootstrapped Metrics](figures/03_BOOTSTRAPPED_METRICS.png)
+```
+                         AUC-ROC           Accuracy                 F1  \
+Elastic Net    0.9960 (± 0.0080)  0.9600 (± 0.0374)  0.9589 (± 0.0377)   
+Random Forest  0.9660 (± 0.0492)  0.8900 (± 0.0970)  0.8815 (± 0.1101)   
+XGBoost        0.9340 (± 0.0662)  0.8500 (± 0.0837)  0.8474 (± 0.0851)   
+
+                         RECALL  
+Elastic Net    0.9400 (± 0.0490)  
+Random Forest  0.8600 (± 0.1497)  
+XGBoost        0.8400 (± 0.1200)  
+
+avg features/fold: 221.4
+
+=== BOOTSTRAPPED 95% CONFIDENCE INTERVALS ===
+                       AUC-ROC (95% CI)         Accuracy (95% CI)  \
+Elastic Net    0.9964 [0.9871 - 1.0000]  0.9600 [0.9200 - 0.9900]   
+Random Forest  0.9664 [0.9346 - 0.9903]  0.8921 [0.8300 - 0.9500]   
+XGBoost        0.9267 [0.8723 - 0.9712]  0.8515 [0.7900 - 0.9200]   
+
+                      F1-Score (95% CI)     RECALL SCORE (95% CI)  
+Elastic Net    0.9588 [0.9091 - 0.9913]  0.9402 [0.8654 - 1.0000]  
+Random Forest  0.8882 [0.8182 - 0.9474]  0.8637 [0.7647 - 0.9546]  
+XGBoost        0.8494 [0.7708 - 0.9174]  0.8427 [0.7358 - 0.9388]  
+```
+### Using SHAP, I identified the following features as potential biomarkers for Parkinson's Disease. 
+**Many of the top features are prevelant in PD Literature however the top biomarker mir-4523 is not present in current literature.**
+
+![Shap chart](figures/01_SHAP_PLOT.png)
 ## Repository Structure
-
 ```
-│   .gitignore         #git exclusions
-│   README.md          #project overview and documentation
-│   requirements.txt   #python package dependencies
-│   
-├───data
-│   ├───processed
-│   │       clean_normalized_counts.csv #merged, cpm normalized, log2 transformed matrix (320 samples X 2792 miRNAs)
-│   │       final_aligned_labels.csv #binary control/pd values aligned with the csv file above
-│   │       
-│   └───raw
-│           GSE269775_raw_counts.xlsx #2020 n=100
-│           GSE269776_raw_counts.xlsx #2021 excluded file corrupted
-│           GSE269777_raw_counts.xlsx #2022 n=120
-│           GSE269779_raw_counts.xlsx #2023 n=100
-│           GSE269781_family.soft.gz #SuperSeries SOFT metadata file from GEO 
-│           SraRunTable.csv #NCBI SRA Sample metadata - required for label alignment
-│           
-├───figures
-│       combat_verification.png #pre/post combat batch correction distribution check
-│       pca_biomarker_space.png #2d pca projection of final selected miRNA panel
-│       roc_pr_performace.png #ROC and Precision Recall Curve, final model
-│       
-└───src
-        01_data_download.ipynb #Downloads raw GEO count matrices
-        02_preprocessing.ipynb #Normalization, filtering, label alignment
-        03_model_training.ipynb #Batch correction, modeling, evaluation, SHAP interpretation
-```
-## Data Sources
+|   .gitignore
+|   README.md
+|   requirements.txt
+|   
++---data
+|   +---processed
+|   |       final_aligned_labels.csv
+|   |       raw_counts.csv
+|   |       selected_biomarkers.csv
+|   |       X_features.csv
+|   |       y_labels.csv
+|   |       
+|           
++---figures
+|       01_SHAP_PLOT.png
+|       02_ROC_CV_Band.png
+|       03_BOOTSTRAPPED_METRICS.png
+|       
++---models
+|       diagnostic_features.joblib
+|       diagnostic_model.joblib
+|       therapeutic_features.joblib
+|       therapeutic_model.joblib
+|       
+\---src
+        01_data_download.ipynb
+        02_preprocessing.ipynb
+        03_nested_cv_evaluation.ipynb
+        04_treatment_data.ipynb
+```    
 
-Three sub-series of the GEO SuperSeries [GSE269781](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE269781)
+## Data Sourcing
+All the cohorts used in this project are from the NCBI GEO's GSE269781 SuperSeries. After attempting to use dataset GSE269776, it is shown that it is completely corrupted, rendering the data useless. I worked around this by building my model on the balanced dataset GSE269775 and achieved remarkable scores(without leakage). The drug response model uses datasets GSE269777 and GSE269779 to identify PD Baseline and PD Rasagaline Treatment samples.
 
-| Cohort | Geo Accession | Year | n |
-|--|--|--|--|
-| Cohort 1 | GSE269775 | 2020 | 100 | 
-| Cohort 2 | GSE269777 | 2022 | 120 | 
-| Cohort 1 | GSE269779 | 2023 | 100 | 
-
-The fourth sub-series (GSE269776, 2021 cohort) was excluded after discovering corruption in its raw count file during preprocessing (see `02_preprocessing.ipynb`). 
-
-**External Validation:** An independent Parkinson's cohort is planned as a held-out validation set to assess cross-cohort generalization. This step is in progress and not yet shown in the results below.
-
-## Methodology
-
-### 1. Preprocessing (`02_preprocessing.ipynb`)
-1. Per-cohort CPM normalization (library-size correction applied independently per cohort before merging)
-2. Low-expression filtering (miRNA must reach CPM >= 1 in at least 10% of all samples)
-3. Inner-join merge across all three cohorts on shared miRNA identifiers
-4. log2(CPM + 1) transformation
-5. Label alignment against GEO sample metadata (`SraRunTable.csv`)
-
-### 2. Modeling (`03_model_training.ipynb`)
-1. **Stratified 80/20 train test split** performed *before* any batch correction, scaling, or feature selection
-2. **Batch Correction (ComBat)** fit exclusively on training data; test samples corrected via an offset projection derived from training statistics only - the test set never influences the correction parameters
-3. **Feature filtering** (constant and low-variance removal) fit on training data only
-4. **Two feature-selection/modeling strategies were systematically compared:**
-   - *Boruta (Random Forest-based) feature selection* → Random Forest / XGBoost (GridSearchCV)
-   - *L1-regularized logistic regression*, where feature selection happens intrinsically via the L1 penalty
-5. **Decision threshold** selected via the F2-score-optimal point on out-of-fold cross-validated training predictions (`cross_val_predict`), so test labels are never used to tune the operating threshold
-6. **Interpretation** using SHAP (`LinearExplainer`) on the final model's selected features
-
-### 3. Model Selection: Why choose Logistic Regression over traditional Tree Ensembles?
-
-An initial naive 5-fold cross-validation on the Boruta + XGBoost pipeline reported an AUC of approximately 0.95. This number did not hold up under scrutiny:
-
-| Diagnostic | Finding |
-| --- |--- |
-| Heldout test AUC (single split)| 0.72-0.76 (**far** below the CV estimate) |
-| Cause identified | Boruta selected features using the ***entire*** training set before cross-validation, so each CV fold's "held-out" data had already influenced which features existed in the model|
-|**Honest CV AUC** (with features re-selected per fold)|0.882 - ~0.06 AUC ofthe original estimate was optimism bias|
-|Repeated holdout (20 resamples, Boruta + XGBoost) |***0.69 ± 0.08***|
-|Repeated holdout (20 resamples, l1 logistic regression)|***0.802 ± 0.056***|
-
-The instability stemmed back to a small-N, large-P problem: ~256 training samples against ~2400 candidate miRNA features is a regime where Boruta's discrete, permutation-based feature selection is high-variance (confirmed features per re-sample ranged from 28-55). L1-regularized logistic regression performs feature selection continuously as part of model fitting rather than as a separate combinatorial step, and was both more accurate and substantially more stable across resamples. It was selected as the final model because of this.
-
-## RESULTS
-
-**Final model:** L1-regularized logistic regression (`LogisticRegressionCv`, `penalty='l1'`, `solver='liblinear'`)
-**Selected features:** 14 miRNAs (from an initial candidate pool of ~2400)
-
-| Metric | Value |
-|---|---|
-| Test AUC-ROC | 0.821 |
-| Test Average Precision | 0.613 (vs. ~0.3 baseline at this class prevalence)|
-| Repeated holdout AUC (mean ± SD, n=20)| 0.8 ± 0.056|
-|Operating threshold|F2-optimal, selected via cross-validated training predictions|
-
-### Top Biomarkers (according to SHAP impact)
-
-| miRNA | Direction in PD | Literature Context |
-|---|---|---|
-| hsa-miR-1290 | Down-regulated | No prior PD-specific biomarker literature identified; mechanistically linked to neuronal cell-cycle exit, a pathway implicated in PD pathogenesis. Flagged as a candidate for further investigation rather than a confirmed marker. |
-| hsa-let-7b-5p | Up-regulated | Mixed evidence across the let-7 family in PD literature; direction varies by isoform and study. |
-| hsa-miR-195-5p | Down-regulated | Appears in independent published serum-based PD biomarker panels. |
-| hsa-miR-130b-3p | Down-regulated | Concordant direction with a 2018 PD plasma profiling study. |
-| hsa-miR-15a-5p | Up-regulated | Concordant direction with a 2026 PD blood biomarker study. |
-
-
-Full ranking and SHAP values can be seen in `03_model_training.ipynb`
-
-## Setup
-
-```bash
-pip install -r requirements.txt
-```
-### Run Order
-```
-01_data_download.ipynb -> 02_preprocessing.ipynb -> 03_model_training.ipynb
-```
-
-Each notebook can be run independently if its required input files already exist in `data/raw/` or `data/processed/`.
-
-## Limitations
-
-- **Sample Size.** With 320 total samples and ~2400 candidate features after filtering, feature selection is inherently unstable; this was characterized explicitly via repeated holdout rather than masked by a single train/test split.
-- **Batch correction approximation.** Test-set ComBat correction uses an offset-projection approximation (rather than re-fitting ComBat on test data) to strictly prevent test-set leakage into correction parameters. This is a deliberate methodological trade-off, not an oversight.
-- **No external cohort validation yet.** All current results are internal to the GSE269781 SuperSeries. Cross-cohort validation is planned but not yet complete.
-- **hsa-miR-1290** is the model's strongest driver but has no confirmed prior association with PD in the literature reviewed for this project.  It should be treated as a hypothesis-generating, not as a validated biomarker.
+## Future Plans
+* Build a Streamlit Dashboard that allows users to input samples and get a detailed shap insight into the diagnosis and the probablitity of Parkinson's Disease.
+* Create a comprehensive competitive trifold poster board with documentation, links, qr codes, results, methodolody, etc.
+* Turn this project into a clinical tool usable by people all around the world.
+* Use TargetScan with KeggPathway Validation(or similar) to biologically validate top mirnas to get a thorough answer for the reason the model chose those features.
+* Contanct professors for mentorship and refinement of the project
