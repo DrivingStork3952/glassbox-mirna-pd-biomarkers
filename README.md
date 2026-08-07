@@ -1,6 +1,7 @@
 # MicroRNA Biomarker Discovery for Parkinson's Disease
 ## An Explainable, Leak-Free Machine Learning Pipeline for Early-Stage Parkinson's Disease Diagnosis and Therapeutic Tracking
 ![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)
+[![License: MIT](https://shields.io)](https://opensource.org)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-Active-orange.svg)
 ![Status](https://img.shields.io/badge/Status-In_Progress-success.svg)
 
