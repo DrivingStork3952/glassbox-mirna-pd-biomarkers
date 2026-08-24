@@ -14,7 +14,7 @@
 * **Live Web App:** [arjundakshin.hackclub.app](https://arjundakshin.hackclub.app)
 
 ## Overview
-This repo contains a leak-free computational biology and machine learning pipeline designed for discovering novel miRNA biomarkers associated with PD(Parkinson's Disease). This pipeline employs expression filtering methods, including Boruta feature selection, Monte Carlo Cross-Validation over stratified train-test splits, and log2(Cpm+1) transformation, and compares the loop against three different model types (Elastic Net, Random Forest, and XGBoost). 
+This repo contains a leak-free computational biology and machine learning pipeline designed for discovering novel miRNA biomarkers associated with PD(Parkinson's Disease). This pipeline employs expression filtering methods, including Boruta feature selection, Stratified k fold train test splits, and log2(Cpm+1) transformation, and compares the loop against three different model types (Elastic Net, Random Forest, and XGBoost). 
 
 Users can interact with the final models, input samples, and view detailed SHAP insights for PD diagnosis directly through the [Streamlit Dashboard](https://arjundakshin.hackclub.app).
 
