@@ -1,9 +1,8 @@
 # MicroRNA Biomarker Discovery for Parkinson's Disease
 ## An Explainable, Leak-Free Machine Learning Pipeline for Early-Stage Parkinson's Disease Diagnosis and Therapeutic Tracking
 ![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)
-[![License: MIT](https://shields.io)](https://opensource.org)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-Active-orange.svg)
-[![Dashboard](https://img.shields.io/badge/Dashboard-Live-brightgreen)](https://arjundakshin.hackclub.app)
 ![Status](https://img.shields.io/badge/Status-In_Progress-success.svg)
 
 * **Author:** Arjun Dakshin Hariharan
@@ -11,142 +10,177 @@
 * **School:** Plymouth Highschool
 * **Target Competition:** Science and Engineering Fair of Metropolitan Detroit(SEFMD)
 * **Core Philosophy:** "Glassbox AI" - Combined leak-free statistical validation with patient-level explainability (SHAP).
-* **Live Web App:** [arjundakshin.hackclub.app](https://arjundakshin.hackclub.app)
+* NOT A MEDICAL DEVICE. NOT FOR DIAGNOSIS OR CLINICAL USE.
 
 ## Overview
-This repo contains a leak-free computational biology and machine learning pipeline designed for discovering novel miRNA biomarkers associated with PD(Parkinson's Disease). This pipeline employs expression filtering methods, including Boruta feature selection, Stratified k fold train test splits, and log2(Cpm+1) transformation, and compares the loop against three different model types (Elastic Net, Random Forest, and XGBoost). 
+This repository analyses public serum-exosome mirna sequencing data(NCBIGEO SuperSeries GSE269781) to ask two main questions:
 
-Users can interact with the final models, input samples, and view detailed SHAP insights for PD diagnosis directly through the [Streamlit Dashboard](https://arjundakshin.hackclub.app).
+1. **Tier 1**: Can serum exosomal miRNA seperate Parkinson's disease (PD) patients from helathy controls?(If so what biomarkers contribute the most to the decision)
+2. **Tier 2**: Can a model seperate PD Patients at baseline from PD patients on rasagiline?
 
-Instead of trusting a singular AUC score, model metrics are determined with AUC, F1, Accuracy, Precision, and across 95% bootstraped confidence intervals. Biomarker importance is measured via SHAP values and validated against biological pathways.
+Models are evaluated with stratified cross-valdation in which **gene fileting, Boruta feature selection, and model fitting all happen inside each training fold**, so labels never influence feature selection for held-out samples.
 
-## Two-Tiered Empirical Findings and Biomarker Findings
-```
-                                 [Raw Counts / Metadata]
-                                             │
-                                   CPM Normalization & Filtering
-                                             │
-                       ┌─────────────────────┴─────────────────────┐
-                       ▼                                           ▼
-            [TIER 1: DIAGNOSIS]                         [TIER 2: RASAGILINE RESPONSE]
-       Parkinson's vs. Healthy Controls           Rasagiline-Treated vs. Untreated / Baseline
-                       │                                           │
-          Boruta + MCCV Iterations                    Boruta + MCCV Iterations
-                       │                                           │
-           Elastic Net Lead Model                     Random Forest Lead Model
-          (AUC ~0.996, Recall ~0.94)                        (AUC ~0.70, F1 ~0.68)
-```
-**Tier 1: Diagnostic Model:** Used Elastic Net achieved near perfect discrimination betweed PD and Controls. Top biomarker mir-4523
+It is to be acknowledged that an internal AUC near 1.0 on 100 samples is a reson to be suspicios, not to celebrate. So the project's main contribution is a set of tests asking **whether the classifier is detecting Parkinson's disease or differences in how the samples were collected and sequenced.**
 
-**Tier 2: Drug Response Model:** Used Random Forest model and achieved metrics in the high 60's because of the data only consisting of PD(Baseline) and PD(Rasagiline Treatment). Top biomarker `mir-589`
-
-**Data Leakage Mitigation:** By running Boruta, Log2(CPM+1), inside the MCCV loop it prevents any sort of data leakage from occuring. 
-```
-                         AUC-ROC           Accuracy                 F1  \
-Elastic Net    0.9960 (± 0.0080)  0.9600 (± 0.0374)  0.9589 (± 0.0377)   
-Random Forest  0.9660 (± 0.0492)  0.8900 (± 0.0970)  0.8815 (± 0.1101)   
-XGBoost        0.9340 (± 0.0662)  0.8500 (± 0.0837)  0.8474 (± 0.0851)   
-
-                         RECALL  
-Elastic Net    0.9400 (± 0.0490)  
-Random Forest  0.8600 (± 0.1497)  
-XGBoost        0.8400 (± 0.1200)  
-
-avg features/fold: 221.4
-
-=== BOOTSTRAPPED 95% CONFIDENCE INTERVALS ===
-                       AUC-ROC (95% CI)         Accuracy (95% CI)  \
-Elastic Net    0.9964 [0.9871 - 1.0000]  0.9600 [0.9200 - 0.9900]   
-Random Forest  0.9664 [0.9346 - 0.9903]  0.8921 [0.8300 - 0.9500]   
-XGBoost        0.9267 [0.8723 - 0.9712]  0.8515 [0.7900 - 0.9200]   
-
-                      F1-Score (95% CI)     RECALL SCORE (95% CI)  
-Elastic Net    0.9588 [0.9091 - 0.9913]  0.9402 [0.8654 - 1.0000]  
-Random Forest  0.8882 [0.8182 - 0.9474]  0.8637 [0.7647 - 0.9546]  
-XGBoost        0.8494 [0.7708 - 0.9174]  0.8427 [0.7358 - 0.9388]  
-```
-### Using SHAP, I identified the following features as potential biomarkers for Parkinson's Disease. 
-**Many of the top features are prevelant in PD Literature however the top biomarker mir-4523 is not present in current literature.**
-![Shap chart](figures/01_SHAP_PLOT.png)
-
-## Biological Validation & Pathway Enrichment
-* **To ensure the model was capturing genuine biological signals rather than statistical noise, the top selected miRNAs were validated against known physiological pathways:** Used miRNet 2.0 to identify the specific genes targeted by the top 6 miRNAs. This gene list was then cross-referenced and filtered through Cytoscape using top established Parkinson's genes (including SNCA, LRRK2, and PINK1).
-
+## Key findings (so far)
+ 
+1. **Tier 1 internal cross-validation is very high** (Elastic Net AUC ≈ 0.996, n = 100), but this has **not** been validated on independent data.
+2. **The two groups differ technically.** PD samples have about 6x more sequencing reads than controls, and PD samples show more of a red-blood-cell (hemolysis) signature. Either could inflate a classifier.
+3. **The signal is not explained by sequencing depth or by the hemolysis index I tested.** After equalizing depth, the model still scores 0.96–0.98. In samples matched on hemolysis, it still scores 0.89–0.97. Other handling differences (collection site, storage time) have not been ruled out.
+4. **A first external test on a different dataset (GSE16658) gave AUC 0.486, which is chance.** That test was not a fair comparison (different platform, 54 of 209 features missing), so it neither confirms nor refutes the model. A properly designed external test is in progress.
+5. **Tier 2 is at chance level** (AUC 0.55–0.59) and is a baseline-vs-on-treatment classification, **not** a prediction of drug response.
+ 
+## Data
+ 
+| Cohort | GEO series | Samples | Used for |
+|---|---|---|---|
+| 2020 | GSE269775 | 50 PD, 50 control | Tier 1 |
+| 2022, 2023 | GSE269777, GSE269779 | 193 labeled samples (PD baseline vs PD on rasagiline) | Tier 2 |
+| 2021 | GSE269776 | not used | Could not be parsed with the same loader; re-inspection in progress |
+| External | GSE16658 | 32 (19 PD, 13 control), microarray | External test (redesign in progress) |
+ 
+Treatment cohorts are kept separate from the diagnostic cohort so that medication effects do not leak into Tier 1.
+ 
+## Methods
+ 
+* **Normalization:** counts per million (per-sample), then log2(CPM + 1)
+* **In-fold steps:** low-expression gene filter, (Tier 2: MAD prefilter), Boruta feature selection, scaling, model fitting
+* **Tier 1 evaluation:** stratified 5-fold cross-validation, 3 models, bootstrap 95% CIs on pooled out-of-fold predictions
+* **Tier 2 evaluation:** repeated stratified 5-fold cross-validation (15 folds), 3 models plus an ensemble
+* **Explainability:** SHAP computed on held-out folds only
+ 
+## Tier 1 results: Parkinson's vs controls (internal CV, n = 100)
+ 
+| Model | AUC (95% CI) | Recall (95% CI) |
+|---|---|---|
+| Elastic Net | 0.996 [0.987 – 1.000] | 0.94 [0.87 – 1.00] |
+| Random Forest | 0.966 [0.935 – 0.990] | 0.86 [0.76 – 0.95] |
+| XGBoost | 0.927 [0.872 – 0.971] | 0.84 [0.74 – 0.94] |
+ 
+Average features selected per fold: about 221. With 100 samples, differences between the three models are within noise.
+ 
+**These are internal estimates only.** They describe the whole pipeline (selection plus fitting) on this cohort, not a final model, and they do not show that the model works on new patients.
+ 
+## Confounding audit
+ 
+All checks below use the same leakage-controlled approach (in-fold gene filter, in-fold MAD top-200 features, scaled logistic regression) unless noted.
+ 
+| Question | Result |
+|---|---|
+| Do PD and control samples differ in sequencing depth? | Yes. Median reads: PD 3.16M vs control 0.50M (Mann-Whitney p ≈ 4e-7). |
+| Does library size alone predict the label? | Yes: AUC ≈ 0.79. |
+| Does the model survive equalizing depth? | Yes. All samples reduced to 200,000 reads (n = 86: 49 PD, 37 control): AUC 0.96–0.98, versus 0.977 before. |
+| Do samples differ in composition at equal depth? | Yes. miR-451a (an abundant red-blood-cell miRNA) makes up about 48% of reads, higher in PD (54%) than controls (41%). |
+| Does a hemolysis index alone predict the label? | Yes: AUC ≈ 0.82. The index is log2(miR-451a / miR-23a-3p), a standard hemolysis marker. PD median 7.38 vs control 5.77 (p ≈ 4e-7). |
+| Is the model just using the top erythroid miRNAs? | No. Dropping 9 erythroid-associated miRNAs: AUC 0.966 vs 0.959. |
+| What if hemolysis is regressed out of every feature (inside each fold)? | AUC falls to ≈ 0.84. This is probably an overcorrection, since it also removes any real signal correlated with hemolysis. |
+| What if PD and control samples are matched on hemolysis? | In matched samples (n ≈ 54–58), the hemolysis index alone gives AUC ≈ 0.62–0.69, while the miRNA model still gives AUC ≈ 0.89–0.97. A small residual imbalance remains. |
+| Could the result come from noise or leakage in the pipeline? | No. 2,000 label permutations per rarefaction draw: permuted AUC centered near 0.5 (maximum about 0.8), observed AUC 0.965–0.981, p ≤ 0.0005. |
+ 
+![Permutation test](figures/06_PERMUTATION_TEST_REAL.png)
+ 
+*Permutation test: leakage-controlled pipeline, 2,000 label permutations per rarefaction draw, n = 86. The three panels reuse the same samples, so they are one test, not three.*
+ 
+**What this shows:** the classifier's signal is not explained by sequencing depth or by the hemolysis index, and it is not an artifact of the cross-validation procedure.
+ 
+**What this does not show:** that the signal is Parkinson's biology. Collection site, storage time, and other handling differences are unmeasured, and the permutation test cannot address confounds because shuffled labels break those links too.
+ 
+## External validation (in progress)
+ 
+A first test on GSE16658 (n = 32, 19 PD and 13 control) gave **AUC = 0.486, which is chance.** It should not be read as evidence for or against the model:
+ 
+* GSE16658 is a microarray, while the model was trained on sequencing counts.
+* 54 of the 209 model features could not be matched and were zero-filled.
+* Newer miRNAs (miR-5xxx/6xxx family) probably have no probe on an older array.
+* Different measurement scale, and the specimen type needs to be confirmed.
+ 
+A fair redesign (miRNAs measurable on both platforms, within-dataset standardization, AUC reported without a tuned threshold) is next.
+ 
+## Tier 2: baseline vs rasagiline (exploratory, negative result)
+ 
+| Model | CV AUC |
+|---|---|
+| Elastic Net | 0.554 |
+| Random Forest | 0.587 |
+| XGBoost | 0.581 |
+| Ensemble | 0.580 |
+ 
+The best AUC is 0.587 (Random Forest). This is close to chance. The task is telling baseline samples from on-treatment samples, which is not the same as predicting whether a patient responds to the drug. Sample labels are being re-verified against GEO metadata, and a paired within-patient analysis may be more appropriate than classification.
+ 
+## Candidate biomarkers and pathways (exploratory)
+ 
+SHAP ranks several miRNAs highly, including miR-4523, which I did not find in the PD literature I checked. Predicted targets of the top 6 miRNAs were found with miRNet 2.0, filtered against established PD genes (SNCA, LRRK2, PINK1) in Cytoscape, and analyzed with g:Profiler.
+ 
+These results are **hypothesis-generating only**: they depend on a feature list that has not yet passed independent validation, and predicted-target enrichment tends to be broad. A model using only the top 6 features has not been evaluated yet.
+ 
+![SHAP](figures/01_SHAP_PLOT.png)
+ 
 <center>
   <img src="figures/Merged Network.png" width="300">
 </center>
-
-
-        * Dark blue : highly researched Parkinson's Disase Gene 
-        * Light Blue: connecting secondary PD Genes
-        * Red: Top 6 mirna biomarkers in tier 1
-
-* The filtered gene targets were analyzed through g:Profiler. Results strongly shows that the top miRNAs correlate to  critical PD-related processes, including the dopamine biosynthetic process, mitochondrion organization, and regulation of autophagy.
-<center>
-  <img src="figures/gProfiler_hsapiens_2026-08-09_22-26-03.png" width="300">
-</center>
-
-## Repository Structure
+ 
+* Dark blue: well-studied Parkinson's genes
+* Light blue: connecting secondary PD genes
+* Red: top 6 miRNAs from Tier 1
+ 
+## Limitations
+ 
+* One cohort, one lab, n = 100 (86 after depth control). No successful independent validation yet.
+* Hemolysis is measured with one proxy index. Collection site, storage, and other handling details are unknown.
+* Age, sex, and medication status have not yet been examined as confounders.
+* The final deployed model is trained on all 100 samples, so no performance number applies to it. Cross-validation estimates describe the pipeline, not that model.
+* Hyperparameters were set by hand, with no inner tuning loop.
+ 
+## Status and next steps
+ 
+- [x] In-fold feature selection (no label leakage in CV)
+- [x] Sequencing-depth control
+- [x] Hemolysis audit (index, matching, adjustment)
+- [x] Real permutation test (replaces an earlier placeholder plot, now removed)
+- [ ] Verify Tier 1 labels against GEO sample metadata
+- [ ] Review GEO and paper methods for sample collection and processing
+- [ ] Check age, sex, and medication covariates
+- [ ] Fair external validation (platform-matched features)
+- [ ] Inspect the 2021 cohort (GSE269776) as a possible same-lab hold-out
+- [ ] Verify Tier 2 labels; paired analysis or reframing
+- [ ] Rebuild the final model as one saved pipeline (with scaler) and update the dashboard
+- [ ] Evaluate a top-k feature model (is the "top 6" claim supported?)
+- [ ] Poster board
+- [ ] Seek mentorship from researchers in the field
+ 
+## Repository structure
+ 
 ```
-|   .gitignore
 |   README.md
 |   requirements.txt
-|   logo.png
 |   main.py
-|   
 +---data
-|   +---processed
-|   |       final_aligned_labels.csv
-|   |       raw_counts.csv
-|   |       selected_biomarkers.csv
-|   |       X_features_log2.csv
-|   |       X_features.csv
-|   |       y_labels.csv
-|   |       
-|   \---raw
-|           GSE16658_family.soft
-|           GSE16658_raw_counts.csv
-|           GSE269775_raw_counts.xlsx
-|           GSE269776_raw_counts.xlsx
-|           GSE269777_raw_counts.xlsx
-|           GSE269779_raw_counts.xlsx
-|           GSE269781_family.soft.gz
-|           SraRunTable.csv
-|           TargetScan8.0__miR-4523.Human.pr...
-|           
+|   +---processed   (counts, labels, feature tables)
+|   \---raw         (GEO downloads)
 +---figures
-|       01_SHAP_PLOT.png
-|       02_ROC_CV_Band.png
-|       03_BOOTSTRAPPED_METRICS.png
-|       04_TOP_SHAP_RANKING.png
-|       05_CUMULATIVE_SHAP_PANEL.png
-|       06_PERMUTATION_TEST.png
-|       07_TIER2_DRUG_RESPONSE_ROC.png
-|       architecture flowchart.png
-|       gProfiler_hsapiens_2026-08-09_22-2...
-|       Merged Network.png
-|       
 +---models
-|       diagnostic_features.joblib
-|       diagnostic_model.joblib
-|       therapeutic_features.joblib
-|       therapeutic_model.joblib
-|       
++---results
+|   \---permutation_test   (null distributions, summary.csv, figure)
 \---src
         01_data_download.ipynb
         02_preprocessing.ipynb
         03_nested_cv_evaluation.ipynb
         04_treatment_data.ipynb
         05_external_validation.ipynb
-```    
-
-### Data Ingestion and Quality Control
-* <u>Data Sourcing</u>: Sourced raw serum exosome microRNA(miRNA) expression profiles from NCBI GEO SuperSeries GSE269781, through maximizing sample size and addressing relevance.
-* <u>Quality Control</u>: Conducted manual inspection of selected cohorts’ raw counts files via Visual Studio Code, identifying a critical local dependency error in sub-series GSE269776, causing that specific cohort to be excluded from the diagnostic model.
-* <u>Cohort Partitioning</u>: Formed two distinct analytical cohorts: Tier 1 (GSE269775; PD vs Control) for a diagnostic model and Tier 2 (GSE269777 and GSE269779; PD baseline vs PD rasagiline) for therapeutic response prediction.
-
-
-## Future Plans
-* Create a comprehensive competitive trifold poster board with documentation, links, qr codes, results, methodolody, etc.
-* Turn this project into a clinical tool usable by people all around the world.
-* Contanct professors for mentorship and refinement of the project
+        permutation_test.py
+```
+ 
+## Reproducing the permutation test
+ 
+```
+cd src
+python permutation_test.py 2000
+```
+ 
+Writes checkpoint files, `summary.csv`, and the figure to `results/permutation_test/`. Interrupted runs resume from the checkpoints.
+ 
+## Data sources
+ 
+* NCBI GEO SuperSeries GSE269781 (serum exosome miRNA sequencing): GSE269775, GSE269776, GSE269777, GSE269779
+* NCBI GEO GSE16658 (external microarray dataset)
+* Target prediction and enrichment: miRNet 2.0, Cytoscape, g:Profiler, TargetScan 8.0
