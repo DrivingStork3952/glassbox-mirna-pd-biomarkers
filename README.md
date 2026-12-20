@@ -40,10 +40,7 @@ Instead of trusting a singular AUC score, model metrics are determined with AUC,
 
 **Tier 2: Drug Response Model:** Used Random Forest model and achieved metrics in the high 60's because of the data only consisting of PD(Baseline) and PD(Rasagiline Treatment). Top biomarker `mir-589`
 
-**Data Leakage Mitigation:** By running Boruta, Log2(CPM+1), inside the MCCV loop it prevents any sort of data leakage from occuring. Additionally when running a y permutation test on **both** models they achieved AUC's of ~0.4-0.5.
-
-### Current Performance
-![Bootstrapped Metrics](figures/03_BOOTSTRAPPED_METRICS.png)
+**Data Leakage Mitigation:** By running Boruta, Log2(CPM+1), inside the MCCV loop it prevents any sort of data leakage from occuring. 
 ```
                          AUC-ROC           Accuracy                 F1  \
 Elastic Net    0.9960 (± 0.0080)  0.9600 (± 0.0374)  0.9589 (± 0.0377)   
