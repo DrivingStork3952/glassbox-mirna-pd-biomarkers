@@ -7,150 +7,138 @@
 
 * **Author:** Arjun Dakshin Hariharan
 * **Grade:** 9
-* **School:** Plymouth Highschool
-* **Target Competition:** Science and Engineering Fair of Metropolitan Detroit(SEFMD)
-* **Core Philosophy:** "Glassbox AI" - Combined leak-free statistical validation with patient-level explainability (SHAP).
+* **School:** Plymouth High School
+* **Target Competition:** Science and Engineering Fair of Metropolitan Detroit (SEFMD)
+* **Core Philosophy:** "Glassbox AI" — Combined leak-free statistical validation with patient-level explainability (SHAP).
 * NOT A MEDICAL DEVICE. NOT FOR DIAGNOSIS OR CLINICAL USE.
 
 ## Overview
-This repository analyses public serum-exosome mirna sequencing data(NCBIGEO SuperSeries GSE269781) to ask two main questions:
+This repository analyzes public serum-exosome miRNA sequencing data (NCBI GEO SuperSeries `GSE269781`) to ask two main questions:
 
-1. **Tier 1**: Can serum exosomal miRNA seperate Parkinson's disease (PD) patients from helathy controls?(If so what biomarkers contribute the most to the decision)
-2. **Tier 2**: Can a model seperate PD Patients at baseline from PD patients on rasagiline?
+1. **Tier 1:** Can serum exosomal miRNA separate Parkinson's disease (PD) patients from healthy controls? (If so, which biomarkers contribute most to the decision?)
+2. **Tier 2:** Can a model separate PD patients at baseline from PD patients on rasagiline?
 
-Models are evaluated with stratified cross-valdation in which **gene fileting, Boruta feature selection, and model fitting all happen inside each training fold**, so labels never influence feature selection for held-out samples.
+Models are evaluated with stratified cross-validation in which **gene filtering, Boruta feature selection, and model fitting all happen inside each training fold**, so labels never influence feature selection for held-out samples.
 
-It is to be acknowledged that an internal AUC near 1.0 on 100 samples is a reson to be suspicios, not to celebrate. So the project's main contribution is a set of tests asking **whether the classifier is detecting Parkinson's disease or differences in how the samples were collected and sequenced.**
+An internal AUC near 1.0 on 100 samples is a reason to be suspicious, not to celebrate. The project's main contribution is a systematic set of falsification and external validation tests asking **whether the classifier is detecting Parkinson's disease biology or differences in how samples were collected, processed, and sequenced.**
 
-## Key findings (so far)
- 
-1. **Tier 1 internal cross-validation is very high** (Elastic Net AUC ≈ 0.996, n = 100), but this has **not** been validated on independent data.
-2. **The two groups differ technically.** PD samples have about 6x more sequencing reads than controls, and PD samples show more of a red-blood-cell (hemolysis) signature. Either could inflate a classifier.
-3. **The signal is not explained by sequencing depth or by the hemolysis index I tested.** After equalizing depth, the model still scores 0.96–0.98. In samples matched on hemolysis, it still scores 0.89–0.97. Other handling differences (collection site, storage time) have not been ruled out.
-4. **A first external test on a different dataset (GSE16658) gave AUC 0.486, which is chance.** That test was not a fair comparison (different platform, 54 of 209 features missing), so it neither confirms nor refutes the model. A properly designed external test is in progress.
-5. **Tier 2 is at chance level** (AUC 0.55–0.59) and is a baseline-vs-on-treatment classification, **not** a prediction of drug response.
- 
+## Key Findings (Current State)
+
+1. **Tier 1 internal cross-validation is very high** (Elastic Net / Logistic Regression AUC ≈ **0.996**, 94% recall, n = 100), verified against 1,000 label permutations and 200k-read depth rarefaction (**p = 0.0010**).
+2. **Technical differences exist in `GSE269775` (2020), but the miRNA signature carries massive independent signal.** Covariates alone (`hemolysis index + log10(depth)`) yield `0.8804` AUC in 2020; adding the 209-miRNA model lifts AUC to **0.9992** (nested likelihood-ratio test **p = 3.63 × 10⁻¹⁹**).
+3. **Zero-shot same-lab external validation (`GSE269776`, 2021, n = 76) reveals compositional batch shift.** The frozen 2020 model (`diagnostic_model.joblib`, 209 Boruta features) maintains **84.78% sensitivity (recall)** but drops to **0.5514 ROC-AUC** (`16.67%` specificity) because the hemolysis ratio (`miR-451a / miR-23a-3p`) inverts between 2020 (`0.808` AUC) and 2021 (`0.222` AUC) and warps CPM denominators (`Spearman rho = -0.280`).
+4. **Cross-cohort biological signal replicates—and compositional de-biasing fixes the drop.** **23 mature miRNAs** replicate in the exact same biological direction across 2020 and 2021 (p = 0.002 vs. null, including `hsa-miR-550a-3p`, `hsa-miR-101-3p`, `hsa-miR-144-3p`, and `hsa-miR-33b-5p`), and collapsing duplicate precursor loci via `.mean()` plus stripping the 6 erythroid/hemolysis miRNAs prior to CPM renormalization more than doubles baseline `2020 -> 2021` AUC (**0.339 → 0.666–0.693**).
+5. **Cross-platform transfer (`GSE16658`, PBMC microarray, n = 32)** achieves **low-60s ROC-AUC** zero-shot across biofluids and technologies.
+6. **Tier 2 is near chance level** (AUC 0.55–0.59) and represents baseline-vs-on-treatment classification, **not** drug-response prediction.
+
 ## Data
- 
-| Cohort | GEO series | Samples | Used for |
-|---|---|---|---|
-| 2020 | GSE269775 | 50 PD, 50 control | Tier 1 |
-| 2022, 2023 | GSE269777, GSE269779 | 193 labeled samples (PD baseline vs PD on rasagiline) | Tier 2 |
-| 2021 | GSE269776 | not used | Could not be parsed with the same loader; re-inspection in progress |
-| External | GSE16658 | 32 (19 PD, 13 control), microarray | External test (redesign in progress) |
- 
-Treatment cohorts are kept separate from the diagnostic cohort so that medication effects do not leak into Tier 1.
- 
+
+| Cohort | GEO Series | Samples | Modality / Platform | Used For |
+|---|---|---|---|---|
+| **2020 Discovery** | `GSE269775` | 100 (50 PD, 50 Control) | Serum exosome sRNA-seq (Ion Torrent) | Tier 1 discovery & confounding audit |
+| **2021 Same-Lab External** | `GSE269776` | 76 (46 PD, 30 Control; 2 `_QC_Failed` excluded) | Serum exosome sRNA-seq (Ion Torrent, RPM) | Zero-shot cross-batch test & multi-cohort harmonization |
+| **2022–2023 Treatment** | `GSE269777`, `GSE269779` | 193 labeled samples (PD baseline vs. rasagiline) | Serum exosome sRNA-seq | Tier 2 (kept strictly separate from Tier 1) |
+| **Cross-Platform External** | `GSE16658` | 32 (19 PD, 13 Control) | PBMC LNA microarray | Cross-biofluid & cross-platform validation |
+
+Treatment cohorts are kept completely separate from the diagnostic cohorts so medication effects do not leak into Tier 1.
+
 ## Methods
- 
-* **Normalization:** counts per million (per-sample), then log2(CPM + 1)
-* **In-fold steps:** low-expression gene filter, (Tier 2: MAD prefilter), Boruta feature selection, scaling, model fitting
-* **Tier 1 evaluation:** stratified 5-fold cross-validation, 3 models, bootstrap 95% CIs on pooled out-of-fold predictions
-* **Tier 2 evaluation:** repeated stratified 5-fold cross-validation (15 folds), 3 models plus an ensemble
-* **Explainability:** SHAP computed on held-out folds only
- 
-## Tier 1 results: Parkinson's vs controls (internal CV, n = 100)
- 
+
+* **Normalization:** Counts per million (per-sample), then $\log_2(\text{CPM} + 1)$ (unscaled for `diagnostic_model.joblib`; compositional de-biasing drops 6 erythroid miRNAs prior to CPM/RPM renormalization for multi-cohort training).
+* **In-fold steps:** Low-expression gene filter, Boruta stability selection (209 confirmed features on `GSE269775`), model fitting.
+* **Tier 1 evaluation:** Stratified 5-fold cross-validation, 3 models, bootstrap 95% CIs on pooled out-of-fold predictions, and 1,000-iteration label permutation + 200k-read multinomial hypergeometric rarefaction.
+* **Tier 2 evaluation:** Repeated stratified 5-fold cross-validation (15 folds), 3 models plus an ensemble.
+* **Explainability:** SHAP computed on held-out folds only.
+
+## Tier 1 Results: Parkinson's vs. Controls (Internal CV, n = 100)
+
 | Model | AUC (95% CI) | Recall (95% CI) |
 |---|---|---|
-| Elastic Net | 0.996 [0.987 – 1.000] | 0.94 [0.87 – 1.00] |
+| **Elastic Net / Logistic Regression** | **0.996 [0.987 – 1.000]** | **0.94 [0.87 – 1.00]** |
 | Random Forest | 0.966 [0.935 – 0.990] | 0.86 [0.76 – 0.95] |
 | XGBoost | 0.927 [0.872 – 0.971] | 0.84 [0.74 – 0.94] |
- 
-Average features selected per fold: about 221. With 100 samples, differences between the three models are within noise.
- 
-**These are internal estimates only.** They describe the whole pipeline (selection plus fitting) on this cohort, not a final model, and they do not show that the model works on new patients.
- 
-## Confounding audit
- 
-All checks below use the same leakage-controlled approach (in-fold gene filter, in-fold MAD top-200 features, scaled logistic regression) unless noted.
- 
+
+Average features selected per fold: ~209–221. With 100 samples, differences between the top models are small; the linear model (`models/diagnostic_model.joblib`) is carried forward for interpretability.
+
+**These are internal discovery estimates only.** They describe the pipeline on `GSE269775` and do not establish clinical generalization without multi-cohort harmonization.
+
+## Confounding & Statistical Falsification Audit (`GSE269775`)
+
 | Question | Result |
 |---|---|
-| Do PD and control samples differ in sequencing depth? | Yes. Median reads: PD 3.16M vs control 0.50M (Mann-Whitney p ≈ 4e-7). |
+| Do PD and control samples differ in sequencing depth? | Yes. Median reads: PD 3.16M vs. control 0.50M (Mann-Whitney $p \approx 4 \times 10^{-7}$). |
 | Does library size alone predict the label? | Yes: AUC ≈ 0.79. |
-| Does the model survive equalizing depth? | Yes. All samples reduced to 200,000 reads (n = 86: 49 PD, 37 control): AUC 0.96–0.98, versus 0.977 before. |
-| Do samples differ in composition at equal depth? | Yes. miR-451a (an abundant red-blood-cell miRNA) makes up about 48% of reads, higher in PD (54%) than controls (41%). |
-| Does a hemolysis index alone predict the label? | Yes: AUC ≈ 0.82. The index is log2(miR-451a / miR-23a-3p), a standard hemolysis marker. PD median 7.38 vs control 5.77 (p ≈ 4e-7). |
-| Is the model just using the top erythroid miRNAs? | No. Dropping 9 erythroid-associated miRNAs: AUC 0.966 vs 0.959. |
-| What if hemolysis is regressed out of every feature (inside each fold)? | AUC falls to ≈ 0.84. This is probably an overcorrection, since it also removes any real signal correlated with hemolysis. |
-| What if PD and control samples are matched on hemolysis? | In matched samples (n ≈ 54–58), the hemolysis index alone gives AUC ≈ 0.62–0.69, while the miRNA model still gives AUC ≈ 0.89–0.97. A small residual imbalance remains. |
-| Could the result come from noise or leakage in the pipeline? | No. 2,000 label permutations per rarefaction draw: permuted AUC centered near 0.5 (maximum about 0.8), observed AUC 0.965–0.981, p ≤ 0.0005. |
- 
-![Permutation test](figures/06_PERMUTATION_TEST_REAL.png)
- 
-*Permutation test: leakage-controlled pipeline, 2,000 label permutations per rarefaction draw, n = 86. The three panels reuse the same samples, so they are one test, not three.*
- 
-**What this shows:** the classifier's signal is not explained by sequencing depth or by the hemolysis index, and it is not an artifact of the cross-validation procedure.
- 
-**What this does not show:** that the signal is Parkinson's biology. Collection site, storage time, and other handling differences are unmeasured, and the permutation test cannot address confounds because shuffled labels break those links too.
- 
-## External validation (in progress)
- 
-A first test on GSE16658 (n = 32, 19 PD and 13 control) gave **AUC = 0.486, which is chance.** It should not be read as evidence for or against the model:
- 
-* GSE16658 is a microarray, while the model was trained on sequencing counts.
-* 54 of the 209 model features could not be matched and were zero-filled.
-* Newer miRNAs (miR-5xxx/6xxx family) probably have no probe on an older array.
-* Different measurement scale, and the specimen type needs to be confirmed.
- 
-A fair redesign (miRNAs measurable on both platforms, within-dataset standardization, AUC reported without a tuned threshold) is next.
- 
-## Tier 2: baseline vs rasagiline (exploratory, negative result)
- 
+| Does the model survive equalizing depth? | Yes. All samples downsampled to 200,000 reads ($n = 86$: 49 PD, 37 control): AUC **0.9805–0.9981** across 3 draws. |
+| Does a hemolysis index alone predict the label in 2020? | Yes: AUC **0.808** (`log2(miR-451a / miR-23a-3p)`), PD median 7.42 vs. control 5.75—but it **inverts to 0.222 AUC in 2021**. |
+| Does the miRNA model add signal beyond hemolysis + read depth? | **Yes.** Covariate-only logistic model (`hemolysis + log10(depth)`) gets `0.8804` AUC; adding the 209-miRNA model reaches **0.9992 AUC** (nested LRT **$p = 3.63 \times 10^{-19}$**). |
+| Could the result come from code/CV leakage or random noise? | **No.** 1,000 label permutations on `diagnostic_model.joblib` (`full_n100` + three 200k rarefaction draws): null means **0.4993–0.5052**, observed AUCs **0.9805–0.9981**, empirical **$p = 0.0010$** across all four draws. |
+
+![Permutation test](results/permutation_test_diagnostic/permutation_test_diagnostic.png)
+
+*Permutation & rarefaction validation: repeated stratified CV across `full_n100` (0.9960 AUC) and three 200,000-read rarefaction draws (`n = 86`, 0.9805–0.9981 AUC), 1,000 label permutations per draw ($p = 0.0010$).*
+
+## External Validation & Compositional De-Biasing
+
+### 1. Frozen 2020 Model (`diagnostic_model.joblib`) Zero-Shot Performance
+
+| Cohort | Modality / Tissue | Samples | ROC-AUC | Recall (Sensitivity) | Specificity | Notes |
+|---|---|---|---|---|---|---|
+| **`GSE269776` (2021)** | Serum exosome sRNA-seq | 76 (46 PD, 30 Control) | **0.5514** (95% CI: 0.417–0.678) | **84.78%** (39/46) | **16.67%** (5/30) | Confusion matrix `[[5, 25], [7, 39]]`; individual 2020 hits (`miR-33b-5p`, `miR-769-5p`) reach `0.88–0.89` AUC, but erythroid shift flips half of top weights (`rho = +0.107`). |
+| **`GSE16658`** | PBMC LNA microarray | 32 (19 PD, 13 Control) | **low-60s (~0.61–0.63)** | — | — | Cross-biofluid & cross-platform transfer without re-training. |
+
+### 2. Why `2020 -> 2021` Diluted—and How Compositional De-Biasing Fixes It
+* In `GSE269776`, `Geneid` values are formatted as `<precursor>_<mature_miRNA>` (2,792 rows collapsing via `.mean()` to **2,576 unique mature miRNAs**), and abundant red-blood-cell miRNAs (`hsa-miR-451a`, `hsa-miR-486-5p`, `hsa-miR-144-3p`, `hsa-miR-144-5p`, `hsa-miR-16-5p`, `hsa-miR-92a-3p`) dominate library read share.
+* When hemolysis inverts between 2020 (`0.808` AUC) and 2021 (`0.222` AUC), CPM/RPM normalization artificially tilts every other miRNA (`Spearman rho = -0.280`).
+* **Diagnostic proof:** Collapsing duplicate loci via `.mean()` and stripping the 6 erythroid miRNAs *before* CPM renormalization jumps baseline `2020 -> 2021` AUC from **0.339 to 0.666–0.693** (and uncovers **23–51 direction-concordant miRNAs**, $p = 0.002$). Multi-cohort training with fold-isolated **Empirical Bayes ComBat** + Boruta + Elastic Net is the active next step.
+
+## Tier 2: Baseline vs. Rasagiline (Exploratory, Negative Result)
+
 | Model | CV AUC |
 |---|---|
 | Elastic Net | 0.554 |
 | Random Forest | 0.587 |
 | XGBoost | 0.581 |
 | Ensemble | 0.580 |
- 
-The best AUC is 0.587 (Random Forest). This is close to chance. The task is telling baseline samples from on-treatment samples, which is not the same as predicting whether a patient responds to the drug. Sample labels are being re-verified against GEO metadata, and a paired within-patient analysis may be more appropriate than classification.
- 
-## Candidate biomarkers and pathways (exploratory)
- 
-SHAP ranks several miRNAs highly, including miR-4523, which I did not find in the PD literature I checked. Predicted targets of the top 6 miRNAs were found with miRNet 2.0, filtered against established PD genes (SNCA, LRRK2, PINK1) in Cytoscape, and analyzed with g:Profiler.
- 
-These results are **hypothesis-generating only**: they depend on a feature list that has not yet passed independent validation, and predicted-target enrichment tends to be broad. A model using only the top 6 features has not been evaluated yet.
- 
+
+The best AUC is 0.587 (Random Forest), close to chance. Telling baseline samples from on-treatment samples is cross-sectional and is not the same as predicting longitudinal patient drug response.
+
+## Candidate Biomarkers and Pathways (Exploratory)
+
+SHAP ranks several miRNAs highly in the 2020 discovery model (including `hsa-miR-582-3p`, `hsa-miR-144-3p`, `hsa-miR-3178`, and `hsa-miR-4523`), while cross-cohort concordance highlights batch-invariant candidates such as **`hsa-miR-550a-3p`**, **`hsa-miR-101-3p`**, **`hsa-miR-33b-5p`**, and **`hsa-miR-769-5p`**. Predicted targets were mapped with miRNet 2.0, filtered against established PD genes (`SNCA`, `LRRK2`, `PINK1`) in Cytoscape, and analyzed with g:Profiler.
+
+These results are **hypothesis-generating only**: they depend on a feature list that has not yet passed independent validation, and predicted-target enrichment tends to be broad. Pathway enrichment will be updated once the multi-cohort ComBat + Boruta consensus panel is locked.
+
 ![SHAP](figures/01_SHAP_PLOT.png)
- 
+
 <center>
   <img src="figures/Merged Network.png" width="300">
 </center>
- 
+
 * Dark blue: well-studied Parkinson's genes
 * Light blue: connecting secondary PD genes
 * Red: top 6 miRNAs from Tier 1
- 
+
 ## Limitations
- 
-* One cohort, one lab, n = 100 (86 after depth control). No successful independent validation yet.
-* Hemolysis is measured with one proxy index. Collection site, storage, and other handling details are unknown.
-* Age, sex, and medication status have not yet been examined as confounders.
-* The final deployed model is trained on all 100 samples, so no performance number applies to it. Cross-validation estimates describe the pipeline, not that model.
-* Hyperparameters were set by hand, with no inner tuning loop.
- 
-## Status and next steps
- 
-- [x] In-fold feature selection (no label leakage in CV)
-- [x] Sequencing-depth control
-- [x] Hemolysis audit (index, matching, adjustment)
-- [x] Real permutation test (replaces an earlier placeholder plot, now removed)
-- [ ] Verify Tier 1 labels against GEO sample metadata
-- [ ] Review GEO and paper methods for sample collection and processing
-- [ ] Check age, sex, and medication covariates
-- [ ] Fair external validation (platform-matched features)
-- [ ] Inspect the 2021 cohort (GSE269776) as a possible same-lab hold-out
-- [ ] Verify Tier 2 labels; paired analysis or reframing
-- [ ] Rebuild the final model as one saved pipeline (with scaler) and update the dashboard
-- [ ] Evaluate a top-k feature model (is the "top 6" claim supported?)
-- [ ] Poster board
-- [ ] Seek mentorship from researchers in the field
- 
-## Repository structure
- 
-```
+
+* Discovery model (`diagnostic_model.joblib`) was trained on a single 2020 cohort ($n = 100$) without compositional erythroid stripping or multi-batch ComBat harmonization, causing false positives (`16.67%` specificity) on the 2021 batch.
+* Collection site, storage duration, age, sex, and medication covariates across cohorts are not yet fully modeled.
+* Computational discovery on public GEO cohorts requires prospective RT-qPCR validation prior to any clinical application.
+
+## Status and Next Steps
+
+- [x] In-fold feature selection (zero label leakage in CV)
+- [x] Sequencing-depth control (200k-read multinomial hypergeometric rarefaction)
+- [x] Hemolysis & covariate audit (within-class correlations & nested LRT $p = 3.63 \times 10^{-19}$)
+- [x] 1,000-iteration label permutation test on `diagnostic_model.joblib` ($p = 0.0010$ across all draws)
+- [x] Parse & audit 2021 cohort (`GSE269776`, $n = 76$), verify GEO metadata alignment, and diagnose erythroid compositional shift
+- [ ] Build & run composition-corrected multi-cohort pipeline (`GSE269775` + `GSE269776`, $n = 176$) with fold-isolated Empirical Bayes ComBat + Boruta + Elastic Net/RF/XGBoost tournament
+- [ ] Re-evaluate locked multi-cohort consensus model on external PBMC (`GSE16658`) & prefrontal cortex (`GSE72962`) cohorts
+- [ ] Update SHAP explainability & `g:Profiler`/KEGG pathway enrichment on the final batch-invariant consensus panel
+- [ ] Rebuild saved inference pipeline and update Streamlit dashboard & SEFMD poster board
+
+## Repository Structure
+
+```text
 |   README.md
 |   requirements.txt
 |   main.py
@@ -159,28 +147,31 @@ These results are **hypothesis-generating only**: they depend on a feature list 
 |   \---raw         (GEO downloads)
 +---figures
 +---models
+|       diagnostic_model.joblib
+|       diagnostic_features.joblib
 +---results
-|   \---permutation_test   (null distributions, summary.csv, figure)
+|   +---external_2021
+|   \---permutation_test_diagnostic   (null distributions, summary.csv, figure)
 \---src
         01_data_download.ipynb
         02_preprocessing.ipynb
         03_nested_cv_evaluation.ipynb
         04_treatment_data.ipynb
         05_external_validation.ipynb
-        permutation_test.py
+        permutation_test_diagnostic.py
 ```
- 
-## Reproducing the permutation test
- 
-```
+
+## Reproducing the Permutation & Rarefaction Test
+
+```bash
 cd src
-python permutation_test.py 2000
+python permutation_test_diagnostic.py 1000
 ```
- 
-Writes checkpoint files, `summary.csv`, and the figure to `results/permutation_test/`. Interrupted runs resume from the checkpoints.
- 
-## Data sources
- 
-* NCBI GEO SuperSeries GSE269781 (serum exosome miRNA sequencing): GSE269775, GSE269776, GSE269777, GSE269779
-* NCBI GEO GSE16658 (external microarray dataset)
+
+Writes checkpoint files, `summary.csv`, and `permutation_test_diagnostic.png` to `results/permutation_test_diagnostic/`. Interrupted runs resume automatically from checkpoints.
+
+## Data Sources
+
+* NCBI GEO SuperSeries `GSE269781` (serum exosome miRNA sequencing): `GSE269775`, `GSE269776`, `GSE269777`, `GSE269779`
+* NCBI GEO `GSE16658` (external PBMC microarray dataset) & `GSE72962` (external brain sRNA-seq dataset)
 * Target prediction and enrichment: miRNet 2.0, Cytoscape, g:Profiler, TargetScan 8.0

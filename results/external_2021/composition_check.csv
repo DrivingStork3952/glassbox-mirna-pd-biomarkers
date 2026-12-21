@@ -1,0 +1,6 @@
+setting,n_mirnas,spearman_rho,top100_same_direction,strong_concordant,null_mean,null_95th,p_vs_null
+all miRNAs (as before),853,-0.28,0.21,23,0.1,0,0.002
+drop top 1 abundant,912,-0.179,0.46,45,0.1,0,0.002
+drop top 5 abundant,927,-0.167,0.39,36,0.1,0,0.002
+drop top 20 abundant,936,-0.143,0.5,51,0.0,0,0.002
+drop erythroid panel,921,-0.141,0.45,36,0.1,1,0.002

@@ -1,0 +1,7 @@
+setting,direction,auc,ci_low,ci_high
+"collapsed, nothing dropped",2020 -> 2021,0.339,0.217,0.477
+"collapsed, nothing dropped",2021 -> 2020,0.274,0.183,0.377
+collapsed + drop erythroid panel,2020 -> 2021,0.666,0.526,0.806
+collapsed + drop erythroid panel,2021 -> 2020,0.344,0.239,0.458
+collapsed + drop top 20 abundant,2020 -> 2021,0.693,0.553,0.822
+collapsed + drop top 20 abundant,2021 -> 2020,0.374,0.269,0.48
