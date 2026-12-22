@@ -28,14 +28,15 @@ An internal AUC near 1.0 on 100 samples is a reason to be suspicious, not to cel
 2. **Technical differences exist in `GSE269775` (2020), but the miRNA signature carries massive independent signal.** Covariates alone (`hemolysis index + log10(depth)`) yield `0.8804` AUC in 2020; adding the 209-miRNA model lifts AUC to **0.9992** (nested likelihood-ratio test **p = 3.63 × 10⁻¹⁹**).
 3. **Zero-shot same-lab external validation (`GSE269776`, 2021, n = 76) reveals compositional batch shift.** The frozen 2020 model (`diagnostic_model.joblib`, 209 Boruta features) maintains **84.78% sensitivity (recall)** but drops to **0.5514 ROC-AUC** (`16.67%` specificity) because the hemolysis ratio (`miR-451a / miR-23a-3p`) inverts between 2020 (`0.808` AUC) and 2021 (`0.222` AUC) and warps CPM denominators (`Spearman rho = -0.280`).
 4. **Cross-cohort biological signal replicates—and compositional de-biasing fixes the drop.** **23 mature miRNAs** replicate in the exact same biological direction across 2020 and 2021 (p = 0.002 vs. null, including `hsa-miR-550a-3p`, `hsa-miR-101-3p`, `hsa-miR-144-3p`, and `hsa-miR-33b-5p`), and collapsing duplicate precursor loci via `.mean()` plus stripping the 6 erythroid/hemolysis miRNAs prior to CPM renormalization more than doubles baseline `2020 -> 2021` AUC (**0.339 → 0.666–0.693**).
-5. **Cross-platform transfer (`GSE16658`, PBMC microarray, n = 32)** achieves **low-60s ROC-AUC** zero-shot across biofluids and technologies.
-6. **Tier 2 is near chance level** (AUC 0.55–0.59) and represents baseline-vs-on-treatment classification, **not** drug-response prediction.
+5. **Multi-cohort ComBat harmonization + Youden's J tuning rescues `2021` performance (`n = 175` total).** Removing technical duplicate `Sample_014_IonXpressRNA_014.fastq` (`n = 99` in 2020 + `n = 76` in 2021 = `175` samples across `2,570` shared mature miRNAs) and running fold-isolated Empirical Bayes ComBat + Boruta + `StandardScaler` + Elastic Net (`l1_ratio=0.5, C=0.5`) with training-fold Youden's J threshold tuning achieves **0.9461 (± 0.0218) overall 5-fold CV ROC-AUC**, lifting **`GSE269776` (2021) OOF AUC to 0.8514** and **specificity from 16.67% to 73.3%** (`78.3%` recall).
+6. **Cross-platform transfer (`GSE16658`, PBMC microarray, n = 32)** achieves **low-60s ROC-AUC** zero-shot across biofluids and technologies.
+7. **Tier 2 is near chance level** (AUC 0.55–0.59) and represents baseline-vs-on-treatment classification, **not** drug-response prediction.
 
 ## Data
 
 | Cohort | GEO Series | Samples | Modality / Platform | Used For |
 |---|---|---|---|---|
-| **2020 Discovery** | `GSE269775` | 100 (50 PD, 50 Control) | Serum exosome sRNA-seq (Ion Torrent) | Tier 1 discovery & confounding audit |
+| **2020 Discovery** | `GSE269775` | 100 (99 deduplicated, 49 PD, 50 Control) | Serum exosome sRNA-seq (Ion Torrent) | Tier 1 discovery & confounding audit |
 | **2021 Same-Lab External** | `GSE269776` | 76 (46 PD, 30 Control; 2 `_QC_Failed` excluded) | Serum exosome sRNA-seq (Ion Torrent, RPM) | Zero-shot cross-batch test & multi-cohort harmonization |
 | **2022–2023 Treatment** | `GSE269777`, `GSE269779` | 193 labeled samples (PD baseline vs. rasagiline) | Serum exosome sRNA-seq | Tier 2 (kept strictly separate from Tier 1) |
 | **Cross-Platform External** | `GSE16658` | 32 (19 PD, 13 Control) | PBMC LNA microarray | Cross-biofluid & cross-platform validation |
@@ -91,6 +92,19 @@ Average features selected per fold: ~209–221. With 100 samples, differences be
 * When hemolysis inverts between 2020 (`0.808` AUC) and 2021 (`0.222` AUC), CPM/RPM normalization artificially tilts every other miRNA (`Spearman rho = -0.280`).
 * **Diagnostic proof:** Collapsing duplicate loci via `.mean()` and stripping the 6 erythroid miRNAs *before* CPM renormalization jumps baseline `2020 -> 2021` AUC from **0.339 to 0.666–0.693** (and uncovers **23–51 direction-concordant miRNAs**, $p = 0.002$). Multi-cohort training with fold-isolated **Empirical Bayes ComBat** + Boruta + Elastic Net is the active next step.
 
+### 3. Multi-Cohort Harmonized Benchmark (`GSE269775` + `GSE269776`, `n = 175`)
+* **Deduplication & Alignment:** Removed identical PD technical duplicate `Sample_014_IonXpressRNA_014.fastq` in `GSE269775` (`n = 99`: 49 PD, 50 Control) and merged with `GSE269776` (`n = 76`: 46 PD, 30 Control) across **2,570 shared mature miRNAs** (`80` Control, `95` PD).
+* **Leak-Free In-Fold Pipeline (`Batch × Class` Stratified 5-Fold CV):** Batch-aware low-expression filter (`log2(CPM + 1) >= 2.0` in `>= 20%` of *both* batches) → fold-isolated Empirical Bayes ComBat (`fit` strictly on training fold, projected onto validation fold without test labels) → in-fold Boruta (`avg 305.0 features/fold`) → `StandardScaler` → training-fold Youden's J threshold tuning.
+
+| Model | Overall ROC-AUC | Accuracy | F1-Score | Recall | Specificity | `2020` OOF AUC | `2021` OOF AUC |
+|---|---|---|---|---|---|---|---|
+| **Elastic Net** (`l1_ratio=0.5, C=0.5`) | **0.9461 (± 0.0218)** | **0.8743 (± 0.0464)** | **0.8821 (± 0.0478)** | **0.8842 (± 0.0906)** | **0.8625 (± 0.0468)** | **0.9951** | **0.8514** (`78.3%` Rec / `73.3%` Spec) |
+| XGBoost | 0.8697 (± 0.0549) | 0.6400 (± 0.0388) | 0.5061 (± 0.0878) | 0.3474 (± 0.0788) | 0.9875 (± 0.0250) | 0.9490 | 0.7964 |
+| Random Forest | 0.8487 (± 0.0660) | 0.5829 (± 0.0388) | 0.3930 (± 0.0796) | 0.2526 (± 0.0614) | 0.9750 (± 0.0500) | 0.9102 | 0.8080 |
+
+* **Top 15 Consensus Biomarkers (`5/5` Folds, Ranked by Mean `|SHAP|`):** `hsa-miR-18a-3p` (`0.5131`, DOWN), `hsa-miR-4523` (`0.4606`, DOWN), `hsa-miR-629-3p` (`0.4515`, DOWN), `hsa-miR-23a-5p` (`0.4261`, DOWN), `hsa-miR-146a-5p` (`0.3530`, DOWN), `hsa-miR-6891-5p` (`0.3190`, DOWN), `hsa-miR-6126` (`0.2624`, UP), `hsa-miR-7704` (`0.2551`, UP), `hsa-miR-4433b-3p` (`0.2546`, DOWN), `hsa-miR-6735-5p` (`0.2224`, UP), `hsa-miR-103a-3p` (`0.2131`, UP), `hsa-let-7e-5p` (`0.1896`, DOWN), `hsa-miR-19b-3p` (`0.1836`, UP), `hsa-miR-4433-3p` (`0.1721`, DOWN), `hsa-miR-7641` (`0.1686`, UP).
+
+
 ## Tier 2: Baseline vs. Rasagiline (Exploratory, Negative Result)
 
 | Model | CV AUC |
@@ -131,7 +145,8 @@ These results are **hypothesis-generating only**: they depend on a feature list 
 - [x] Hemolysis & covariate audit (within-class correlations & nested LRT $p = 3.63 \times 10^{-19}$)
 - [x] 1,000-iteration label permutation test on `diagnostic_model.joblib` ($p = 0.0010$ across all draws)
 - [x] Parse & audit 2021 cohort (`GSE269776`, $n = 76$), verify GEO metadata alignment, and diagnose erythroid compositional shift
-- [ ] Build & run composition-corrected multi-cohort pipeline (`GSE269775` + `GSE269776`, $n = 176$) with fold-isolated Empirical Bayes ComBat + Boruta + Elastic Net/RF/XGBoost tournament
+- [x] Build & run composition-corrected multi-cohort pipeline (`GSE269775` + `GSE269776`, $n = 176$) with fold-isolated Empirical Bayes ComBat + Boruta + Elastic Net/RF/XGBoost tournament
+- [ ] Run Step 3 audits: within-class hemolysis/depth confounder check on `oof_predictions.csv`
 - [ ] Re-evaluate locked multi-cohort consensus model on external PBMC (`GSE16658`) & prefrontal cortex (`GSE72962`) cohorts
 - [ ] Update SHAP explainability & `g:Profiler`/KEGG pathway enrichment on the final batch-invariant consensus panel
 - [ ] Rebuild saved inference pipeline and update Streamlit dashboard & SEFMD poster board
