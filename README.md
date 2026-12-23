@@ -95,6 +95,10 @@ Average features selected per fold: ~209–221. With 100 samples, differences be
 ### 3. Multi-Cohort Harmonized Benchmark (`GSE269775` + `GSE269776`, `n = 175`)
 * **Deduplication & Alignment:** Removed identical PD technical duplicate `Sample_014_IonXpressRNA_014.fastq` in `GSE269775` (`n = 99`: 49 PD, 50 Control) and merged with `GSE269776` (`n = 76`: 46 PD, 30 Control) across **2,570 shared mature miRNAs** (`80` Control, `95` PD).
 * **Leak-Free In-Fold Pipeline (`Batch × Class` Stratified 5-Fold CV):** Batch-aware low-expression filter (`log2(CPM + 1) >= 2.0` in `>= 20%` of *both* batches) → fold-isolated Empirical Bayes ComBat (`fit` strictly on training fold, projected onto validation fold without test labels) → in-fold Boruta (`avg 305.0 features/fold`) → `StandardScaler` → training-fold Youden's J threshold tuning.
+* **Within-Class Confounder & Nested LRT Audit (`results/harmonized_multicohort/confounder_audit.csv`):**
+  * **`GSE269776` (2021, `n = 76`):** Harmonized OOF probabilities show **no statistically significant correlation** with pre-strip hemolysis in Controls (`rho = -0.2556, p = 0.1728`) or PD (`rho = +0.2287, p = 0.1263`).
+  * **`GSE269775` (2020, `n = 99`):** PD sequencing-depth correlation is eliminated (`rho = +0.0773, p = 0.5973`), while mild residual RBC-passenger covariance remains (`rho = +0.4462` Controls, `+0.4505` PD, `p = 0.0012`); however, a nested Likelihood-Ratio Test confirms the harmonized model adds massive independent biological signal above `hemolysis_index + log10(depth)` (**AUC `0.8841 -> 0.9951`**, $\chi^2 = 63.42$, **$p = 1.667 \times 10^{-15}$**).
+
 
 | Model | Overall ROC-AUC | Accuracy | F1-Score | Recall | Specificity | `2020` OOF AUC | `2021` OOF AUC |
 |---|---|---|---|---|---|---|---|

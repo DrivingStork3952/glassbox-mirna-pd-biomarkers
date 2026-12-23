@@ -1,0 +1,5 @@
+cohort,subgroup,n,rho_hemolysis,p_hemolysis,rho_log10_depth,p_log10_depth
+GSE269775 (2020),Control,50,0.4462,0.0012,0.4515,0.001
+GSE269775 (2020),PD,49,0.4505,0.0012,0.0773,0.5973
+GSE269776 (2021),Control,30,-0.2556,0.1728,,
+GSE269776 (2021),PD,46,0.2287,0.1263,,
