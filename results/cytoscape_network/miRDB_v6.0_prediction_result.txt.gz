@@ -1,0 +1,331 @@
+<!--Start of head-->
+
+
+
+<html xmlns="http://www.w3.org/1999/xhtml">
+
+<!-- #BeginTemplate "Template.dwt" -->
+
+<head>
+
+<meta http-equiv="Content-Language" content="en-us">
+
+<meta http-equiv="Content-Type" content="text/html; charset=windows-1252">
+
+<META http-equiv="pragma" content="no-cache">
+
+<META http-equiv="expires" content="0">
+
+<META NAME="keywords" CONTENT="MicroRNA, miRNA, target">
+
+<META NAME="description" CONTENT="An Online Database for MicroRNA Target Prediction and Functional Studies">
+
+<!--mstheme--><link href="_themes/compass/comp1011.css" rel="stylesheet" type="text/css"><meta content="compass 1011" name="Microsoft Theme">
+
+<!-- #BeginEditable "doctitle" -->
+
+<title>miRDB - MicroRNA Target Prediction Database</title>
+
+<!-- #EndEditable -->
+
+</head>
+
+<body>
+
+
+
+<table border="0" cellpadding="0" cellspacing="0" width="100%">
+
+	<tr><td>
+
+	<p align="center"><a href="index.html"><img border="0" height="53" src="images/banner.jpg" width="184"></a></p>
+
+	<p align="center">&nbsp;</p>
+
+	</td></tr>
+
+</table>
+
+
+
+<!--End of head-->
+
+
+
+<table border="0" cellpadding="0" cellspacing="0" dir="ltr" width="100%">
+
+<tr>
+
+	<td valign="top" width="1%">
+
+	<table id="table1" border="0" cellpadding="3" cellspacing="0" height="217" width="184">
+
+        <tr>
+
+                <td bgcolor="#CCCCCC" height="40" style="color: #FFFFFF; font-weight: bold" width="178">
+
+                <a href="index.html">Target Search</a> </td>
+
+        </tr>
+
+        <tr>
+
+                <td bgcolor="#CCCCCC" height="40" style="color: #FFFFFF; font-weight: bold" width="178">
+
+                <a href="expression.html">Target Expression</a></td>
+
+        </tr>
+
+        <tr>
+
+                <td bgcolor="#CCCCCC" height="40" style="color: #FFFFFF; font-weight: bold" width="178">
+
+                <a href="ontology.html">Target Ontology</a></td>
+
+        </tr>
+
+        <tr>
+
+                <td bgcolor="#CCCCCC" height="40" style="color: #FFFFFF; font-weight: bold" width="178">
+
+                <a href="mining.html">Target Mining</a></td>
+
+        </tr>
+
+
+
+        <tr>
+
+                <td bgcolor="#CCCCCC" height="40" style="color: #FFFFFF; font-weight: bold" width="178">
+
+                <a href="custom.html">Custom Prediction</a></td>
+
+        </tr>
+
+        <tr>
+
+                <td bgcolor="#CCCCCC" height="40" style="color: #FFFFFF; font-weight: bold" width="178">
+
+                <a href="FuncMir.html">FuncMir Collection</a></td>
+
+        </tr>
+
+        <tr>
+
+                <td bgcolor="#CCCCCC" height="40" style="color: #0000FF; font-weight: bold" width="178">
+
+                <a href="download.html">Data Download</a></td>
+
+        </tr>
+
+        <tr>
+
+                <td bgcolor="#CCCCCC" height="40" style="color: #0000FF; font-weight: bold" width="178">
+
+                <a href="statistics.html" target="_self">Statistics </a></td>
+
+        </tr>
+
+        <tr>
+
+                <td bgcolor="#CCCCCC" height="40" style="color: #0000FF; font-weight: bold" width="178">
+
+                <a href="faq.html" target="_self">Help | FAQ </a></td>
+
+        </tr>
+
+        <tr>
+
+                <td bgcolor="#CCCCCC" height="40" style="color: #0000FF; font-weight: bold" width="178">
+
+                <a href="comment.html" target="_self">Comments</a></td>
+
+        </tr>
+
+        <tr>
+
+                <td bgcolor="#CCCCCC" height="40" style="color: #0000FF; font-weight: bold" width="178">
+
+                <a href="policy.html" target="_self">Citation | Policy</a> </td>
+
+        </tr>
+
+	</table>
+
+	</td>
+
+	<td valign="top" width="24"></td>
+
+	<td valign="top"><hr>
+
+
+
+	<!-- #BeginEditable "Content%20section" -->
+
+	
+
+<!--Start of display-->	
+
+	<p>Choose one of the following search options:</p>
+
+	<table border="1" id="table2" cellspacing="0" style="border-collapse: collapse; border-color: #FFFF00">
+
+       <tr>
+
+           <td bgcolor="#CCCCCC"><b>Search by miRNA name</b></td>
+
+       </tr>
+
+       <tr>
+
+           <td>
+
+     		<form method="POST" action="/cgi-bin/search.cgi">
+
+                <p>
+
+                <select size="1" name="species" style="font-size: 10pt">
+
+          			<option selected>Human</option><option>Mouse</option><option>Rat</option><option>Dog</option><option>Chicken</option>
+
+        		</select>
+
+                <input type="text" name="searchBox" size="17" style="font-size: 10pt">
+
+                <input type="submit" value="Go" name="submitButton">
+
+         		<input type="reset" value="Clear" name="clearButton"></p>
+
+         		<input type="hidden" name="searchType" value="miRNA">
+
+      		</form>
+
+           </td>
+
+        </tr>
+
+        <tr>
+
+           <td bgcolor="#CCCCCC"><b>Search by gene target</b></td>
+
+        </tr>
+
+        <tr>
+
+           <td>
+
+     		<form method="POST" action="/cgi-bin/search.cgi">
+
+                <p>
+
+                <select size="1" name="species" style="font-size: 10pt">
+
+          			<option selected>Human</option><option>Mouse</option><option>Rat</option><option>Dog</option><option>Chicken</option>
+
+        		</select>
+
+        		<select size="1" name="geneChoice" style="font-size: 10pt">
+
+        			<option value="accession">GenBank Accession</option>
+
+        			<option value="geneID">NCBI Gene ID</option>
+
+        			<option selected value="symbol">Gene Symbol</option>
+
+        		</select>
+
+                <input type="text" name="searchBox" size="17" style="font-size: 10pt">
+
+                <input type="submit" value="Go" name="submitButton">
+
+         		<input type="reset" value="Clear" name="clearButton"></p>
+
+         		<input type="hidden" name="searchType" value="gene">
+
+      		</form>
+
+           </td>
+
+        </tr>
+
+	</table>
+
+	<hr>
+
+        <p><font size="3">miRDB is an online database for miRNA target prediction and functional annotations. All the targets in miRDB were
+
+        predicted by a bioinformatics tool, MirTarget, which was developed by analyzing thousands of miRNA-target interactions from high-throughput
+
+        sequencing experiments. Common features associated with miRNA binding and target downregulation have been identified and used to predict
+
+        miRNA targets with machine learning methods. miRDB hosts predicted miRNA targets in five species: human, mouse, rat, dog and chicken. 
+
+		Users may also provide their own sequences for custom target prediction 
+
+		using the updated prediction algorithm. In addition, through combined computational analyses 
+
+        and literature mining, functionally active miRNAs in humans and mice were identified. These miRNAs, as well as associated functional annotations, 
+
+        are presented in the FuncMir Collection in miRDB. As a recent update, 
+
+		miRDB presents the expression profiles of hundreds of cell lines and the 
+
+		user may limit their search for miRNA targets that are expressed in a 
+
+		cell line of interest. To facilitate the prediction of miRNA functions, 
+
+		miRDB presents a new web interface for integrative analysis of target 
+
+		prediction and Gene Ontology data.</font><p>
+
+		<b><span style="font-size: 11pt">References:</span></b>
+
+		<ul>
+
+        <li><font size="2">Yuhao Chen and Xiaowei Wang (2020) miRDB: an online database for prediction of functional microRNA targets.
+
+        <a href="https://academic.oup.com/nar/article/48/D1/D127/5557729" target="_blank"><i>Nucleic Acids Research</i>. 48(D1):D127-D131</a>.</font></li>
+
+      
+
+        <li><font size="2">Weijun Liu and Xiaowei Wang (2019) Prediction of functional microRNA targets by integrative modeling of microRNA binding and target expression data.
+
+        <a href="https://genomebiology.biomedcentral.com/articles/10.1186/s13059-019-1629-z" target="_blank"><i>Genome Biology</i>. 20(1):18</a>.</font></li>
+
+        </ul>
+
+<!--End of display-->
+
+	
+
+	<!-- #EndEditable -->
+
+	
+
+	</td>
+
+</tr>
+
+</table>
+
+
+
+<table border="0" cellpadding="0" cellspacing="0" width="100%">
+
+ <tr><td>
+
+ <hr align="center">
+
+ <h5><a href="comment.html">Click here</a> to contact us with questions or 
+
+ comments about this website.</h5>
+
+ </td></tr>
+
+</table>
+
+</body>
+
+<!-- #EndTemplate -->
+
+</html>

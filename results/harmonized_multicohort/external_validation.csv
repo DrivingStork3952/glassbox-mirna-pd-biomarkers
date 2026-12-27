@@ -1,0 +1,5 @@
+Cohort,Panel,Mode,ROC_AUC,Balanced_Sens_at_Median,Balanced_Spec_at_Median
+GSE16658_PBMC_Microarray_n32,Core_96,Mode A (Single-Tube Rank),0.8138,0.6842,0.7692
+GSE16658_PBMC_Microarray_n32,Core_96,Mode B (Cohort Z-Score),0.3482,0.4211,0.3846
+GSE72962_Brain_PFC_sRNAseq_n62,Core_96,Mode A (Single-Tube Rank),0.6228,0.6207,0.6061
+GSE72962_Brain_PFC_sRNAseq_n62,Core_96,Mode B (Cohort Z-Score),0.6803,0.6552,0.6364
