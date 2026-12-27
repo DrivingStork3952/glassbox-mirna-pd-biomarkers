@@ -155,7 +155,7 @@ Resolving full NCBI GEO sample metadata across `GSE269777` (`47` Baseline PD, `4
 ### 2. Pharmacodynamic Reversal Signature (`Tier 1 Core-96` $\times$ `Tier 2 Rasagiline-141`)
 Intersecting the locked **96-miRNA Core Diagnostic Panel** with the **141 FDR-significant rasagiline-responsive miRNAs** uncovered **18 shared biomarkers**, of which **10 bidirectionally reverse their Parkinson's disease expression shift** back toward healthy baseline after 1 year of rasagiline therapy—including the top three SHAP-ranked diagnostic features (`hsa-miR-4523`, `hsa-miR-23a-5p`, and `hsa-miR-4433b-3p`):
 
-| SHAP Rank | miRNA | Tier 1 PD Direction | Mean `|SHAP|` | Tier 2 1-Yr Rasagiline Shift ($\Delta \log_2	ext{CPM}$) | Rasagiline FDR ($q$) | Validated PD / Neuroprotection Targets (`miRNet` / `miRTarBase`) |
+| SHAP Rank | miRNA | Tier 1 PD Direction | Mean `\|SHAP\|` | Tier 2 1-Yr Rasagiline Shift ($\Delta \log_2 \text{CPM}$) | Rasagiline FDR ($q$) | Validated PD / Neuroprotection Targets (`miRNet` / `miRTarBase`) |
 | :---: | :--- | :--- | :---: | :---: | :---: | :--- |
 | **1** | **`hsa-miR-4523`** | DOWN in PD | **0.4606** | **+1.2464 (UP)** | $7.52 \times 10^{-4}$ | `ATP13A2` (`PARK9`), `CASTOR2`, `DYRK2` |
 | **2** | **`hsa-miR-23a-5p`** | DOWN in PD | **0.4261** | **+0.7820 (UP)** | $6.70 \times 10^{-3}$ | `PTEN`, `FOXO3`, `SIRT1`, `BDNF`, `BECN1`, `TNF` |
