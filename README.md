@@ -213,7 +213,7 @@ To verify mechanistic plausibility on the locked **96-miRNA Core Consensus Panel
 - [x] Re-evaluate locked multi-cohort consensus model on external PBMC (`GSE16658`) & prefrontal cortex (`GSE72962`) cohorts + Age/Sex LRT audit
 - [x] Complete Tier 2 longitudinal rasagiline analysis (`GSE269777` + `GSE269779`, `n = 193`, `94` matched pre/post pairs) & uncover the 10-miRNA pharmacodynamic reversal signature
 - [x] Complete *in silico* biological validation (`miRTarBase v9.0` / `TarBase v9.0` / `Enrichr` KEGG & Reactome + `miRNet 2.0` / `Cytoscape` PD regulatory network)
-- [ ] Update Streamlit dashboard & finalize SEFMD / ISEF poster board and oral defense
+- [x] Update Streamlit dashboard & finalize SEFMD / ISEF poster board and oral defense
 
 ## Reproducing the Permutation & Rarefaction Test
 
